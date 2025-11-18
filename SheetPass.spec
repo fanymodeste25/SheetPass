@@ -4,10 +4,10 @@ block_cipher = None
 
 
 a = Analysis(['main.py'],
-             pathex=['C:\\Users\\YAOFANYMODESTE\\Desktop\\projet\\SpreadSheet'],
+             pathex=[],
              binaries=[],
-             datas=[],
-             hiddenimports=[],
+             datas=[('src', 'src')],
+             hiddenimports=['src.fichier.fusion'],
              hookspath=[],
              runtime_hooks=[],
              excludes=[],
