@@ -1,0 +1,8 @@
+# SheetPass Dependencies
+# Python 3.6+ required
+
+# PyQt5 - GUI Framework
+PyQt5>=5.12.3
+
+# Additional dependencies for building executables
+pyinstaller>=4.0
