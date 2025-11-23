@@ -54,6 +54,9 @@ class fusionSheet(QMainWindow):
         # Onglet Mortalité
         self.create_mortality_tab()
 
+        # Onglet Obligations
+        self.create_bonds_tab()
+
         # Zone de résultats
         self.create_results_area(main_layout)
 
@@ -293,6 +296,164 @@ class fusionSheet(QMainWindow):
         layout.addStretch()
         self.tabs.addTab(tab, "Mortalité")
 
+    def create_bonds_tab(self):
+        """Crée l'onglet pour les calculs d'obligations"""
+        tab = QWidget()
+        layout = QVBoxLayout()
+        tab.setLayout(layout)
+
+        # Groupe Prix des Obligations
+        group1 = QGroupBox("Prix des Obligations")
+        group1_layout = QVBoxLayout()
+
+        h_layout1 = QHBoxLayout()
+        h_layout1.addWidget(QLabel("Valeur nominale (F):"))
+        self.bond_face_value = QLineEdit("1000")
+        h_layout1.addWidget(self.bond_face_value)
+        h_layout1.addWidget(QLabel("Taux coupon (c):"))
+        self.bond_coupon_rate = QLineEdit("0.06")
+        h_layout1.addWidget(self.bond_coupon_rate)
+
+        h_layout2 = QHBoxLayout()
+        h_layout2.addWidget(QLabel("YTM (rendement):"))
+        self.bond_ytm = QLineEdit("0.05")
+        h_layout2.addWidget(self.bond_ytm)
+        h_layout2.addWidget(QLabel("Périodes (n):"))
+        self.bond_periods = QLineEdit("10")
+        h_layout2.addWidget(self.bond_periods)
+
+        btn1 = QPushButton("Calculer Prix Obligation avec Coupons")
+        btn1.clicked.connect(self.calc_bond_price_coupon)
+
+        btn2 = QPushButton("Calculer Prix Obligation Zéro Coupon")
+        btn2.clicked.connect(self.calc_bond_price_zero)
+
+        btn3 = QPushButton("Calculer YTM Approximatif")
+        btn3.clicked.connect(self.calc_ytm_approx)
+
+        group1_layout.addLayout(h_layout1)
+        group1_layout.addLayout(h_layout2)
+        group1_layout.addWidget(btn1)
+        group1_layout.addWidget(btn2)
+        group1_layout.addWidget(btn3)
+        group1.setLayout(group1_layout)
+        layout.addWidget(group1)
+
+        # Groupe Duration et Convexité
+        group2 = QGroupBox("Duration et Convexité")
+        group2_layout = QVBoxLayout()
+
+        h_layout3 = QHBoxLayout()
+        h_layout3.addWidget(QLabel("Valeur nominale (F):"))
+        self.bond_face_value2 = QLineEdit("1000")
+        h_layout3.addWidget(self.bond_face_value2)
+        h_layout3.addWidget(QLabel("Taux coupon (c):"))
+        self.bond_coupon_rate2 = QLineEdit("0.06")
+        h_layout3.addWidget(self.bond_coupon_rate2)
+
+        h_layout4 = QHBoxLayout()
+        h_layout4.addWidget(QLabel("YTM:"))
+        self.bond_ytm2 = QLineEdit("0.05")
+        h_layout4.addWidget(self.bond_ytm2)
+        h_layout4.addWidget(QLabel("Périodes (n):"))
+        self.bond_periods2 = QLineEdit("10")
+        h_layout4.addWidget(self.bond_periods2)
+
+        btn4 = QPushButton("Calculer Duration de Macaulay")
+        btn4.clicked.connect(self.calc_macaulay_duration)
+
+        btn5 = QPushButton("Calculer Duration Modifiée")
+        btn5.clicked.connect(self.calc_modified_duration)
+
+        btn6 = QPushButton("Calculer Convexité")
+        btn6.clicked.connect(self.calc_convexity)
+
+        group2_layout.addLayout(h_layout3)
+        group2_layout.addLayout(h_layout4)
+        group2_layout.addWidget(btn4)
+        group2_layout.addWidget(btn5)
+        group2_layout.addWidget(btn6)
+        group2.setLayout(group2_layout)
+        layout.addWidget(group2)
+
+        # Groupe Sensibilité au Prix
+        group3 = QGroupBox("Sensibilité au Prix")
+        group3_layout = QVBoxLayout()
+
+        h_layout5 = QHBoxLayout()
+        h_layout5.addWidget(QLabel("Prix actuel:"))
+        self.bond_current_price = QLineEdit("1077.22")
+        h_layout5.addWidget(self.bond_current_price)
+        h_layout5.addWidget(QLabel("Duration modifiée:"))
+        self.bond_mod_dur = QLineEdit("7.52")
+        h_layout5.addWidget(self.bond_mod_dur)
+
+        h_layout6 = QHBoxLayout()
+        h_layout6.addWidget(QLabel("Convexité:"))
+        self.bond_convex = QLineEdit("72.17")
+        h_layout6.addWidget(self.bond_convex)
+        h_layout6.addWidget(QLabel("Δ Rendement (Δy):"))
+        self.bond_yield_change = QLineEdit("0.01")
+        h_layout6.addWidget(self.bond_yield_change)
+
+        btn7 = QPushButton("Variation Prix (Duration seule)")
+        btn7.clicked.connect(self.calc_price_change_duration)
+
+        btn8 = QPushButton("Variation Prix (Duration + Convexité)")
+        btn8.clicked.connect(self.calc_price_change_convexity)
+
+        group3_layout.addLayout(h_layout5)
+        group3_layout.addLayout(h_layout6)
+        group3_layout.addWidget(btn7)
+        group3_layout.addWidget(btn8)
+        group3.setLayout(group3_layout)
+        layout.addWidget(group3)
+
+        # Groupe Rendements et Intérêts Courus
+        group4 = QGroupBox("Rendements et Intérêts Courus")
+        group4_layout = QVBoxLayout()
+
+        h_layout7 = QHBoxLayout()
+        h_layout7.addWidget(QLabel("Coupon annuel:"))
+        self.bond_annual_coupon = QLineEdit("60")
+        h_layout7.addWidget(self.bond_annual_coupon)
+        h_layout7.addWidget(QLabel("Prix de marché:"))
+        self.bond_market_price = QLineEdit("1077.22")
+        h_layout7.addWidget(self.bond_market_price)
+
+        btn9 = QPushButton("Calculer Rendement Courant")
+        btn9.clicked.connect(self.calc_current_yield)
+
+        h_layout8 = QHBoxLayout()
+        h_layout8.addWidget(QLabel("VN:"))
+        self.bond_face_ai = QLineEdit("1000")
+        h_layout8.addWidget(self.bond_face_ai)
+        h_layout8.addWidget(QLabel("Taux coupon:"))
+        self.bond_coupon_ai = QLineEdit("0.06")
+        h_layout8.addWidget(self.bond_coupon_ai)
+
+        h_layout9 = QHBoxLayout()
+        h_layout9.addWidget(QLabel("Jours écoulés:"))
+        self.bond_days_since = QLineEdit("45")
+        h_layout9.addWidget(self.bond_days_since)
+        h_layout9.addWidget(QLabel("Jours période:"))
+        self.bond_days_period = QLineEdit("180")
+        h_layout9.addWidget(self.bond_days_period)
+
+        btn10 = QPushButton("Calculer Intérêts Courus")
+        btn10.clicked.connect(self.calc_accrued_interest)
+
+        group4_layout.addLayout(h_layout7)
+        group4_layout.addWidget(btn9)
+        group4_layout.addLayout(h_layout8)
+        group4_layout.addLayout(h_layout9)
+        group4_layout.addWidget(btn10)
+        group4.setLayout(group4_layout)
+        layout.addWidget(group4)
+
+        layout.addStretch()
+        self.tabs.addTab(tab, "Obligations")
+
     def create_results_area(self, main_layout):
         """Crée la zone d'affichage des résultats"""
         results_group = QGroupBox("Résultats")
@@ -475,6 +636,138 @@ class fusionSheet(QMainWindow):
             qx = float(self.qx_single.text())
             result = ActuarialFormulas.force_of_mortality(qx)
             self.add_result(f"Force de mortalité μx (qx={qx}): {result:.6f}")
+        except ValueError as e:
+            self.show_error(f"Erreur: {str(e)}")
+
+    # Méthodes de calcul pour les obligations
+    def calc_bond_price_coupon(self):
+        """Calcule le prix d'une obligation avec coupons"""
+        try:
+            face = float(self.bond_face_value.text())
+            coupon = float(self.bond_coupon_rate.text())
+            ytm = float(self.bond_ytm.text())
+            periods = int(self.bond_periods.text())
+            result = ActuarialFormulas.bond_price_coupon(face, coupon, ytm, periods)
+            self.add_result(f"Prix obligation avec coupons (F={face}, c={coupon}, ytm={ytm}, n={periods}): {result:.2f}")
+        except ValueError as e:
+            self.show_error(f"Erreur de saisie: {str(e)}")
+
+    def calc_bond_price_zero(self):
+        """Calcule le prix d'une obligation zéro coupon"""
+        try:
+            face = float(self.bond_face_value.text())
+            ytm = float(self.bond_ytm.text())
+            periods = int(self.bond_periods.text())
+            result = ActuarialFormulas.bond_price_zero_coupon(face, ytm, periods)
+            self.add_result(f"Prix obligation zéro coupon (F={face}, ytm={ytm}, n={periods}): {result:.2f}")
+        except ValueError as e:
+            self.show_error(f"Erreur de saisie: {str(e)}")
+
+    def calc_ytm_approx(self):
+        """Calcule le YTM approximatif"""
+        try:
+            # Calculer d'abord le prix pour avoir un prix de référence
+            face = float(self.bond_face_value.text())
+            coupon = float(self.bond_coupon_rate.text())
+            ytm = float(self.bond_ytm.text())
+            periods = int(self.bond_periods.text())
+
+            # Calculer le prix actuel
+            price = ActuarialFormulas.bond_price_coupon(face, coupon, ytm, periods)
+
+            # Calculer YTM approximatif à partir du prix
+            ytm_approx = ActuarialFormulas.bond_yield_to_maturity_approx(price, face, coupon, periods)
+            self.add_result(f"YTM approximatif (Prix={price:.2f}): {ytm_approx:.4f} ({ytm_approx*100:.2f}%)")
+        except ValueError as e:
+            self.show_error(f"Erreur de saisie: {str(e)}")
+
+    def calc_macaulay_duration(self):
+        """Calcule la duration de Macaulay"""
+        try:
+            face = float(self.bond_face_value2.text())
+            coupon = float(self.bond_coupon_rate2.text())
+            ytm = float(self.bond_ytm2.text())
+            periods = int(self.bond_periods2.text())
+            result = ActuarialFormulas.bond_macaulay_duration(face, coupon, ytm, periods)
+            self.add_result(f"Duration de Macaulay: {result:.4f} périodes")
+        except ValueError as e:
+            self.show_error(f"Erreur de saisie: {str(e)}")
+
+    def calc_modified_duration(self):
+        """Calcule la duration modifiée"""
+        try:
+            face = float(self.bond_face_value2.text())
+            coupon = float(self.bond_coupon_rate2.text())
+            ytm = float(self.bond_ytm2.text())
+            periods = int(self.bond_periods2.text())
+
+            mac_dur = ActuarialFormulas.bond_macaulay_duration(face, coupon, ytm, periods)
+            mod_dur = ActuarialFormulas.bond_modified_duration(mac_dur, ytm)
+            self.add_result(f"Duration modifiée: {mod_dur:.4f}")
+        except ValueError as e:
+            self.show_error(f"Erreur de saisie: {str(e)}")
+
+    def calc_convexity(self):
+        """Calcule la convexité"""
+        try:
+            face = float(self.bond_face_value2.text())
+            coupon = float(self.bond_coupon_rate2.text())
+            ytm = float(self.bond_ytm2.text())
+            periods = int(self.bond_periods2.text())
+            result = ActuarialFormulas.bond_convexity(face, coupon, ytm, periods)
+            self.add_result(f"Convexité: {result:.4f}")
+        except ValueError as e:
+            self.show_error(f"Erreur de saisie: {str(e)}")
+
+    def calc_price_change_duration(self):
+        """Calcule la variation de prix avec duration"""
+        try:
+            price = float(self.bond_current_price.text())
+            mod_dur = float(self.bond_mod_dur.text())
+            yield_change = float(self.bond_yield_change.text())
+
+            result = ActuarialFormulas.bond_price_change_duration(price, mod_dur, yield_change)
+            new_price = price + result
+            self.add_result(f"Variation de prix (duration): {result:.2f}")
+            self.add_result(f"Nouveau prix estimé: {new_price:.2f}")
+        except ValueError as e:
+            self.show_error(f"Erreur de saisie: {str(e)}")
+
+    def calc_price_change_convexity(self):
+        """Calcule la variation de prix avec duration et convexité"""
+        try:
+            price = float(self.bond_current_price.text())
+            mod_dur = float(self.bond_mod_dur.text())
+            convexity = float(self.bond_convex.text())
+            yield_change = float(self.bond_yield_change.text())
+
+            result = ActuarialFormulas.bond_price_change_convexity(price, mod_dur, convexity, yield_change)
+            new_price = price + result
+            self.add_result(f"Variation de prix (duration + convexité): {result:.2f}")
+            self.add_result(f"Nouveau prix estimé: {new_price:.2f}")
+        except ValueError as e:
+            self.show_error(f"Erreur de saisie: {str(e)}")
+
+    def calc_current_yield(self):
+        """Calcule le rendement courant"""
+        try:
+            coupon = float(self.bond_annual_coupon.text())
+            price = float(self.bond_market_price.text())
+            result = ActuarialFormulas.bond_current_yield(coupon, price)
+            self.add_result(f"Rendement courant: {result:.4f} ({result*100:.2f}%)")
+        except ValueError as e:
+            self.show_error(f"Erreur: {str(e)}")
+
+    def calc_accrued_interest(self):
+        """Calcule les intérêts courus"""
+        try:
+            face = float(self.bond_face_ai.text())
+            coupon = float(self.bond_coupon_ai.text())
+            days_since = int(self.bond_days_since.text())
+            days_period = int(self.bond_days_period.text())
+
+            result = ActuarialFormulas.bond_accrued_interest(face, coupon, days_since, days_period)
+            self.add_result(f"Intérêts courus ({days_since}/{days_period} jours): {result:.2f}")
         except ValueError as e:
             self.show_error(f"Erreur: {str(e)}")
 

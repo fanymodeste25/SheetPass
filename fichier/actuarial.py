@@ -9,6 +9,7 @@ Ce module contient des formules actuarielles courantes pour:
 - Calculs de mortalité
 - Fonctions de commutation
 - Réserves mathématiques
+- Obligations (prix, duration, convexité, rendements)
 """
 
 import math
@@ -446,6 +447,308 @@ class ActuarialFormulas:
             raise ValueError("Le taux de mortalité doit être inférieur à 1")
         return -math.log(1 - qx)
 
+    # ============ FORMULES D'OBLIGATIONS ============
+
+    @staticmethod
+    def bond_price_coupon(face_value, coupon_rate, ytm, periods):
+        """
+        Prix d'une obligation avec coupons
+        P = C * a_n|i + F * v^n
+
+        Args:
+            face_value (float): Valeur nominale de l'obligation
+            coupon_rate (float): Taux du coupon (annuel)
+            ytm (float): Rendement actuariel (yield to maturity)
+            periods (int): Nombre de périodes jusqu'à l'échéance
+
+        Returns:
+            float: Prix de l'obligation
+        """
+        if ytm == 0:
+            return face_value + (coupon_rate * face_value * periods)
+
+        coupon = face_value * coupon_rate
+        v = 1 / (1 + ytm)
+
+        # Valeur actuelle des coupons
+        pv_coupons = coupon * ActuarialFormulas.present_value_annuity_immediate(ytm, periods)
+
+        # Valeur actuelle de la valeur nominale
+        pv_face = face_value * v**periods
+
+        return pv_coupons + pv_face
+
+    @staticmethod
+    def bond_price_zero_coupon(face_value, ytm, periods):
+        """
+        Prix d'une obligation à coupon zéro
+        P = F * v^n
+
+        Args:
+            face_value (float): Valeur nominale de l'obligation
+            ytm (float): Rendement actuariel
+            periods (int): Nombre de périodes jusqu'à l'échéance
+
+        Returns:
+            float: Prix de l'obligation
+        """
+        v = 1 / (1 + ytm)
+        return face_value * v**periods
+
+    @staticmethod
+    def bond_yield_to_maturity_approx(price, face_value, coupon_rate, years):
+        """
+        Approximation du rendement actuariel (yield to maturity)
+        YTM ≈ [C + (F - P)/n] / [(F + P)/2]
+
+        Args:
+            price (float): Prix actuel de l'obligation
+            face_value (float): Valeur nominale
+            coupon_rate (float): Taux du coupon annuel
+            years (int): Nombre d'années jusqu'à l'échéance
+
+        Returns:
+            float: Rendement actuariel approximatif
+        """
+        if price == 0 or years == 0:
+            raise ValueError("Le prix et le nombre d'années doivent être > 0")
+
+        coupon = face_value * coupon_rate
+        numerator = coupon + (face_value - price) / years
+        denominator = (face_value + price) / 2
+
+        return numerator / denominator
+
+    @staticmethod
+    def bond_macaulay_duration(face_value, coupon_rate, ytm, periods):
+        """
+        Duration de Macaulay
+        D_Mac = Σ(t * PV(CF_t)) / P
+
+        Args:
+            face_value (float): Valeur nominale de l'obligation
+            coupon_rate (float): Taux du coupon
+            ytm (float): Rendement actuariel
+            periods (int): Nombre de périodes
+
+        Returns:
+            float: Duration de Macaulay
+        """
+        coupon = face_value * coupon_rate
+        v = 1 / (1 + ytm)
+
+        # Calcul de la somme pondérée des flux
+        weighted_pv = 0
+        for t in range(1, periods + 1):
+            if t < periods:
+                cash_flow = coupon
+            else:
+                cash_flow = coupon + face_value
+
+            weighted_pv += t * cash_flow * v**t
+
+        # Prix de l'obligation
+        bond_price = ActuarialFormulas.bond_price_coupon(face_value, coupon_rate, ytm, periods)
+
+        if bond_price == 0:
+            return 0
+
+        return weighted_pv / bond_price
+
+    @staticmethod
+    def bond_modified_duration(macaulay_duration, ytm, frequency=1):
+        """
+        Duration modifiée
+        D_Mod = D_Mac / (1 + ytm/m)
+
+        Args:
+            macaulay_duration (float): Duration de Macaulay
+            ytm (float): Rendement actuariel
+            frequency (int): Fréquence des paiements par an (défaut: 1)
+
+        Returns:
+            float: Duration modifiée
+        """
+        return macaulay_duration / (1 + ytm / frequency)
+
+    @staticmethod
+    def bond_convexity(face_value, coupon_rate, ytm, periods):
+        """
+        Convexité d'une obligation
+        Convexity = Σ[t(t+1) * PV(CF_t)] / [P * (1+ytm)^2]
+
+        Args:
+            face_value (float): Valeur nominale de l'obligation
+            coupon_rate (float): Taux du coupon
+            ytm (float): Rendement actuariel
+            periods (int): Nombre de périodes
+
+        Returns:
+            float: Convexité
+        """
+        coupon = face_value * coupon_rate
+        v = 1 / (1 + ytm)
+
+        # Calcul de la somme pondérée
+        weighted_pv = 0
+        for t in range(1, periods + 1):
+            if t < periods:
+                cash_flow = coupon
+            else:
+                cash_flow = coupon + face_value
+
+            weighted_pv += t * (t + 1) * cash_flow * v**t
+
+        # Prix de l'obligation
+        bond_price = ActuarialFormulas.bond_price_coupon(face_value, coupon_rate, ytm, periods)
+
+        if bond_price == 0:
+            return 0
+
+        return weighted_pv / (bond_price * (1 + ytm)**2)
+
+    @staticmethod
+    def bond_price_change_duration(price, modified_duration, yield_change):
+        """
+        Variation de prix approximative basée sur la duration
+        ΔP ≈ -D_Mod * Δy * P
+
+        Args:
+            price (float): Prix actuel de l'obligation
+            modified_duration (float): Duration modifiée
+            yield_change (float): Variation du rendement (en points)
+
+        Returns:
+            float: Variation approximative du prix
+        """
+        return -modified_duration * yield_change * price
+
+    @staticmethod
+    def bond_price_change_convexity(price, modified_duration, convexity, yield_change):
+        """
+        Variation de prix avec ajustement de convexité
+        ΔP ≈ -D_Mod * Δy * P + 0.5 * C * (Δy)^2 * P
+
+        Args:
+            price (float): Prix actuel de l'obligation
+            modified_duration (float): Duration modifiée
+            convexity (float): Convexité
+            yield_change (float): Variation du rendement
+
+        Returns:
+            float: Variation approximative du prix avec convexité
+        """
+        duration_effect = -modified_duration * yield_change * price
+        convexity_effect = 0.5 * convexity * (yield_change**2) * price
+
+        return duration_effect + convexity_effect
+
+    @staticmethod
+    def bond_current_yield(coupon_payment, market_price):
+        """
+        Rendement courant (current yield)
+        Current Yield = Coupon annuel / Prix du marché
+
+        Args:
+            coupon_payment (float): Paiement annuel du coupon
+            market_price (float): Prix de marché actuel
+
+        Returns:
+            float: Rendement courant
+        """
+        if market_price == 0:
+            raise ValueError("Le prix de marché ne peut pas être 0")
+        return coupon_payment / market_price
+
+    @staticmethod
+    def bond_accrued_interest(face_value, coupon_rate, days_since_last, days_in_period):
+        """
+        Intérêts courus
+        AI = (F * c * jours_écoulés) / jours_période
+
+        Args:
+            face_value (float): Valeur nominale
+            coupon_rate (float): Taux du coupon annuel
+            days_since_last (int): Jours depuis le dernier paiement
+            days_in_period (int): Jours dans la période de coupon
+
+        Returns:
+            float: Intérêts courus
+        """
+        if days_in_period == 0:
+            raise ValueError("Le nombre de jours dans la période doit être > 0")
+
+        annual_coupon = face_value * coupon_rate
+        return (annual_coupon * days_since_last) / days_in_period
+
+    @staticmethod
+    def bond_dirty_price(clean_price, accrued_interest):
+        """
+        Prix sale (dirty price) = Prix propre + Intérêts courus
+
+        Args:
+            clean_price (float): Prix propre (clean price)
+            accrued_interest (float): Intérêts courus
+
+        Returns:
+            float: Prix sale
+        """
+        return clean_price + accrued_interest
+
+    @staticmethod
+    def bond_clean_price(dirty_price, accrued_interest):
+        """
+        Prix propre (clean price) = Prix sale - Intérêts courus
+
+        Args:
+            dirty_price (float): Prix sale (dirty price)
+            accrued_interest (float): Intérêts courus
+
+        Returns:
+            float: Prix propre
+        """
+        return dirty_price - accrued_interest
+
+    @staticmethod
+    def bond_spot_rate_from_ytm(ytm, periods):
+        """
+        Taux spot à partir du YTM pour une obligation à coupon zéro
+        Spot Rate = [(F/P)^(1/n)] - 1
+
+        Args:
+            ytm (float): Rendement actuariel
+            periods (int): Nombre de périodes
+
+        Returns:
+            float: Taux spot
+        """
+        # Pour une obligation à coupon zéro, le spot rate = YTM
+        return ytm
+
+    @staticmethod
+    def bond_forward_rate(spot_1, periods_1, spot_2, periods_2):
+        """
+        Taux forward implicite
+        (1 + s_2)^t2 = (1 + s_1)^t1 * (1 + f)^(t2-t1)
+
+        Args:
+            spot_1 (float): Taux spot pour la période t1
+            periods_1 (int): Nombre de périodes t1
+            spot_2 (float): Taux spot pour la période t2
+            periods_2 (int): Nombre de périodes t2
+
+        Returns:
+            float: Taux forward
+        """
+        if periods_2 <= periods_1:
+            raise ValueError("periods_2 doit être supérieur à periods_1")
+
+        numerator = (1 + spot_2)**periods_2
+        denominator = (1 + spot_1)**periods_1
+        periods_diff = periods_2 - periods_1
+
+        return (numerator / denominator)**(1/periods_diff) - 1
+
 
 # Fonctions helper pour les calculs rapides
 def annuite_immediate(taux, periodes):
@@ -503,3 +806,44 @@ if __name__ == "__main__":
 
     term_life = ActuarialFormulas.life_insurance_term(qx_list, i, 3)
     print(f"Prime unique temporaire (3 ans): {term_life:.6f}")
+
+    # Test obligations
+    print("\n=== Tests des formules d'obligations ===\n")
+
+    face_value = 1000
+    coupon_rate = 0.06
+    ytm = 0.05
+    periods = 10
+
+    # Prix obligation avec coupons
+    bond_price = ActuarialFormulas.bond_price_coupon(face_value, coupon_rate, ytm, periods)
+    print(f"Prix obligation (VN={face_value}, c={coupon_rate}, ytm={ytm}, n={periods}): {bond_price:.2f}")
+
+    # Prix obligation zéro coupon
+    zero_bond = ActuarialFormulas.bond_price_zero_coupon(face_value, ytm, periods)
+    print(f"Prix obligation zéro coupon: {zero_bond:.2f}")
+
+    # Duration de Macaulay
+    mac_dur = ActuarialFormulas.bond_macaulay_duration(face_value, coupon_rate, ytm, periods)
+    print(f"Duration de Macaulay: {mac_dur:.4f}")
+
+    # Duration modifiée
+    mod_dur = ActuarialFormulas.bond_modified_duration(mac_dur, ytm)
+    print(f"Duration modifiée: {mod_dur:.4f}")
+
+    # Convexité
+    convexity = ActuarialFormulas.bond_convexity(face_value, coupon_rate, ytm, periods)
+    print(f"Convexité: {convexity:.4f}")
+
+    # Rendement courant
+    current_yield = ActuarialFormulas.bond_current_yield(face_value * coupon_rate, bond_price)
+    print(f"Rendement courant: {current_yield:.4f}")
+
+    # Variation de prix avec duration
+    yield_change = 0.01  # Augmentation de 1%
+    price_change = ActuarialFormulas.bond_price_change_duration(bond_price, mod_dur, yield_change)
+    print(f"\nVariation de prix (Δy=+1%): {price_change:.2f}")
+
+    # Variation de prix avec convexité
+    price_change_conv = ActuarialFormulas.bond_price_change_convexity(bond_price, mod_dur, convexity, yield_change)
+    print(f"Variation de prix avec convexité: {price_change_conv:.2f}")

@@ -11,6 +11,7 @@ SheetPass est une application de calcul actuariel développée avec PyQt5. Elle 
 - Calculs d'assurances vie (entière, temporaire, mixte)
 - Conversions de taux d'intérêt
 - Calculs de mortalité et probabilités de survie
+- Formules d'obligations (prix, duration, convexité, rendements)
 
 ## Installation
 
